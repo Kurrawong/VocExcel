@@ -6,6 +6,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 from pydantic import ValidationError
 
 from vocexcel import models
+from vocexcel.convert_040 import read_excel_date
 from vocexcel.utils import ConversionError, split_and_tidy_to_strings
 
 
@@ -246,8 +247,8 @@ def extract_concept_scheme(sheet: Worksheet, prefix):
         uri=using_prefix_and_namespace_cs(sheet["B2"].value, prefix),
         title=sheet["B3"].value,
         description=sheet["B4"].value,
-        created=sheet["B5"].value,
-        modified=sheet["B6"].value,
+        created=read_excel_date(sheet, "B5"),
+        modified=read_excel_date(sheet, "B6"),
         creator=sheet["B7"].value,
         publisher=sheet["B8"].value,
         version=str(sheet["B9"].value),

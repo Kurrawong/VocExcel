@@ -88,7 +88,6 @@ def test_extract_concept_scheme(get_excel):
         extract_concept_scheme(wb["Concept Scheme"], prefixes)
 
 
-@pytest.mark.xfail(reason="Failing since 0.6.2.")
 def test_extract_concepts(get_excel):
     wb = get_excel
     prefixes = extract_prefixes(wb["Prefixes"])
@@ -101,6 +100,7 @@ PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 
 ex:bantam
     a skos:Concept ;
+    skos:inScheme ex:chickens ;
     dcterms:source "https://en.wikipedia.org/wiki/Bantam_(poultry)"^^xsd:anyURI ;
     skos:definition "A bantam is any small variety of fowl, usually of chicken or duck."@en ;
     skos:narrower ex:silkie ;
@@ -109,6 +109,7 @@ ex:bantam
 
 ex:rhode-island-red
     a skos:Concept ;
+    skos:inScheme ex:chickens ;
     dcterms:provenance "Taken from Wikipedia" ;
     dcterms:source "https://en.wikipedia.org/wiki/Rhode_Island_Red"^^xsd:anyURI ;
     skos:definition """The Rhode Island Red is an American breed of domestic chicken. It is the state bird of Rhode Island."""@en ;
@@ -117,6 +118,7 @@ ex:rhode-island-red
 
 ex:silkie
     a skos:Concept ;
+    skos:inScheme ex:chickens ;
     skos:altLabel
         "Chinese silk chicken"@en ,
         "Silky"@en ;
@@ -133,7 +135,6 @@ ex:silkie
     # print(cons.serialize(format="longturtle"))
 
 
-@pytest.mark.xfail(reason="Failing since 0.6.2.")
 def test_extract_collections(get_excel):
     wb = get_excel
     prefixes = extract_prefixes(wb["Prefixes"])
@@ -146,7 +147,8 @@ def test_extract_collections(get_excel):
         PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
         
         ex:small-chickens
-            a skos:Concept ;
+            a skos:Collection ;
+            skos:inScheme ex:chickens ;
             dcterms:provenance "Just made up" ;
             skos:definition "Breeds of small chickens"@en ;
             skos:member
@@ -182,8 +184,7 @@ def test_extract_additions_concept_properties(get_excel):
     assert compare.isomorphic(extra, g2)
 
 
-@pytest.mark.xfail(reason="Failing since 0.6.2.")
-def test_rdf_to_excel(get_excel):
+def test_excel_to_rdf(get_excel):
     wb = get_excel
     g = excel_to_rdf(wb, output_format="graph")
     # print(g.serialize(format="longturtle"))
@@ -196,6 +197,7 @@ def test_rdf_to_excel(get_excel):
         PREFIX owl: <http://www.w3.org/2002/07/owl#>
         PREFIX prov: <http://www.w3.org/ns/prov#>
         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+        PREFIX schema: <https://schema.org/>
         PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
         PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
         
@@ -203,8 +205,9 @@ def test_rdf_to_excel(get_excel):
             a skos:ConceptScheme ;
             cdterms:created "2022-12-01"^^xsd:date ;
             cdterms:creator [
-                    a prov:Agent ;
-                    rdfs:label "Nicholas Car"
+                    a schema:Organization ;
+                    schema:name "Nicholas Car" ;
+                    schema:url ""^^xsd:anyURI
                 ] ;
             cdterms:identifier "chickens"^^xsd:token ;
             cdterms:modified "2022-12-01"^^xsd:date ;
@@ -214,16 +217,18 @@ def test_rdf_to_excel(get_excel):
             skos:definition "A vocabulary of breeds of chicken"@en ;
             skos:prefLabel "Chickens Breeds"@en ;
             prov:qualifiedAttribution [
-                    dcat:hadRole isoroles:custodian ;
+                    prov:hadRole isoroles:custodian ;
                     prov:agent [
-                            a prov:Agent ;
-                            rdfs:label "Nicholas Car"
+                            a schema:Person ;
+                            schema:name "Nicholas Car" ;
+                            schema:email ""^^xsd:anyURI
                         ]
                 ] ;
         .
         
         ex:rhode-island-red
             a skos:Concept ;
+            skos:inScheme ex:chickens ;
             cdterms:provenance "Taken from Wikipedia" ;
             cdterms:source "https://en.wikipedia.org/wiki/Rhode_Island_Red"^^xsd:anyURI ;
             skos:definition "The Rhode Island Red is an American breed of domestic chicken. It is the state bird of Rhode Island."@en ;
@@ -231,7 +236,8 @@ def test_rdf_to_excel(get_excel):
         .
         
         ex:small-chickens
-            a skos:Concept ;
+            a skos:Collection ;
+            skos:inScheme ex:chickens ;
             cdterms:provenance "Just made up" ;
             skos:definition "Breeds of small chickens"@en ;
             skos:member
@@ -242,6 +248,7 @@ def test_rdf_to_excel(get_excel):
         
         ex:bantam
             a skos:Concept ;
+            skos:inScheme ex:chickens ;
             skos:notation "ban"^^ex:other-system, "B"^^<http://system-x.com> ;
             cdterms:source "https://en.wikipedia.org/wiki/Bantam_(poultry)"^^xsd:anyURI ;
             skos:definition "A bantam is any small variety of fowl, usually of chicken or duck."@en ;
@@ -251,12 +258,14 @@ def test_rdf_to_excel(get_excel):
         .
         
         <http://linked.data.gov.au/org/agldwg>
-            a prov:Agent ;
-            rdfs:label "Agldwg" ;
+            a schema:Organization ;
+            schema:name "Agldwg" ;
+            schema:url ""^^xsd:anyURI ;
         .
         
         ex:silkie
             a skos:Concept ;
+            skos:inScheme ex:chickens ;
             skos:altLabel
                 "Chinese silk chicken"@en ,
                 "Silky"@en ;

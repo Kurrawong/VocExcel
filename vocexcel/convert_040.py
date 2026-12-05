@@ -1,6 +1,7 @@
 import datetime
 from typing import List, Tuple
 
+from openpyxl.utils.datetime import from_excel
 from openpyxl.worksheet.worksheet import Worksheet
 from pydantic import ValidationError
 
@@ -76,13 +77,21 @@ def extract_concepts_and_collections(
     return concepts, collections
 
 
+def read_excel_date(sheet: Worksheet, address: str):
+    """Interpret unformatted numeric date cells using the workbook's date system."""
+    value = sheet[address].value
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        value = from_excel(value, epoch=sheet.parent.epoch)
+    return value
+
+
 def extract_concept_scheme(sheet: Worksheet):
     cs = models.ConceptScheme(
         uri=sheet["B2"].value,
         title=sheet["B3"].value,
         description=sheet["B4"].value,
-        created=sheet["B5"].value,
-        modified=sheet["B6"].value,
+        created=read_excel_date(sheet, "B5"),
+        modified=read_excel_date(sheet, "B6"),
         creator=sheet["B7"].value,
         publisher=sheet["B8"].value,
         version=str(sheet["B9"].value),

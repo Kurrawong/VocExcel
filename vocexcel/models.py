@@ -74,7 +74,7 @@ class ConceptScheme(BaseModel):
         g.add((v, SKOS.definition, Literal(self.description, lang="en")))
         g.add((v, DCTERMS.created, Literal(self.created, datatype=XSD.date)))
         if self.modified is not None:
-            g.add((v, DCTERMS.modified, Literal(self.created, datatype=XSD.date)))
+            g.add((v, DCTERMS.modified, Literal(self.modified, datatype=XSD.date)))
         else:
             g.add(
                 (
