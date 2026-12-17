@@ -65,10 +65,11 @@ def test_join_citations():
     assert split_citations(cell) == [OKRUSCH, url]
 
 
-# the concept in row 4 of tests/data/100.xlsx
-CONCEPT_ROW_4 = URIRef(
-    openpyxl_load_workbook(TESTS_DATA_DIR_PATH / "100.xlsx")["Concepts"]["A4"].value
-)
+@pytest.fixture(scope="module")
+def concept_row_4() -> URIRef:
+    """The concept in row 4 of tests/data/100.xlsx."""
+    wb = openpyxl_load_workbook(TESTS_DATA_DIR_PATH / "100.xlsx")
+    return URIRef(wb["Concepts"]["A4"].value)
 
 
 def _convert_100_with(tmp_path, sheet: str, cell: str, value: str):
@@ -80,10 +81,10 @@ def _convert_100_with(tmp_path, sheet: str, cell: str, value: str):
     return excel_to_rdf(load_workbook(xl_file), output_format="graph")
 
 
-def _concept_with_citation(tmp_path, citation: str):
+def _concept_with_citation(tmp_path, concept: URIRef, citation: str):
     """The citations of the concept in row 4 when its Citation cell (G4) is set."""
     g = _convert_100_with(tmp_path, "Concepts", "G4", citation)
-    return list(g.objects(CONCEPT_ROW_4, SDO.citation))
+    return list(g.objects(concept, SDO.citation))
 
 
 @pytest.mark.parametrize(
@@ -110,13 +111,17 @@ def test_concept_scheme_citations_one_per_line(tmp_path):
     assert set(g.objects(scheme, SDO.citation)) == {Literal(OKRUSCH), Literal(BARNES)}
 
 
-def test_excel_to_rdf_keeps_commas(tmp_path):
-    assert _concept_with_citation(tmp_path, OKRUSCH) == [Literal(OKRUSCH)]
+def test_excel_to_rdf_keeps_commas(tmp_path, concept_row_4):
+    assert _concept_with_citation(tmp_path, concept_row_4, OKRUSCH) == [
+        Literal(OKRUSCH)
+    ]
 
 
-def test_excel_to_rdf_multiple_citations(tmp_path):
+def test_excel_to_rdf_multiple_citations(tmp_path, concept_row_4):
     url = "https://doi.org/10.1080/08120099.2017.1297330"
-    objects = _concept_with_citation(tmp_path, f"{OKRUSCH}\n{BARNES}\n\n{url}")
+    objects = _concept_with_citation(
+        tmp_path, concept_row_4, f"{OKRUSCH}\n{BARNES}\n\n{url}"
+    )
     assert sorted(objects) == sorted(
         [Literal(OKRUSCH), Literal(BARNES), Literal(url, datatype=XSD.anyURI)]
     )

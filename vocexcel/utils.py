@@ -164,7 +164,9 @@ def split_citations(s: object | None) -> list[str]:
 
 
 def join_citations(citations: Iterable[Node]) -> str | None:
-    """Joins citations into a Citation cell, one per line: the inverse of split_citations."""
+    """Joins citations into a Citation cell, sorted, one per line.
+
+    split_citations reads the cell back into the same citations, in sorted order."""
     lines = sorted(str(c) for c in citations)
     return "\n".join(lines) if lines else None
 
