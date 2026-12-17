@@ -18,14 +18,17 @@ from vocexcel.utils import (
     ShaclValidationError,
     add_top_concepts,
     bind_namespaces,
+    citation_literal,
     fill_cell_with_list_of_curies,
     get_lookup,
+    join_citations,
     load_workbook,
     make_agent,
     make_iri,
     return_error,
     split_and_tidy_to_iris,
     split_and_tidy_to_strings,
+    split_citations,
     xl_hyperlink,
 )
 
@@ -197,13 +200,8 @@ def extract_concept_scheme(
 
     g.add((iri, SKOS.historyNote, Literal(history_note)))
 
-    if citation is not None:
-        if str(citation).startswith("http"):
-            val = Literal(citation, datatype=XSD.anyURI)
-        else:
-            val = Literal(citation)
-
-        g.add((iri, SDO.citation, val))
+    for _citation in split_citations(citation):
+        g.add((iri, SDO.citation, citation_literal(_citation)))
 
     if derived_from is not None:
         qd = BNode()
@@ -342,11 +340,8 @@ def extract_concepts(
         if history_note is not None:
             g.add((iri, SKOS.historyNote, Literal(history_note.strip())))
 
-        if citation is not None:
-            for _citation in split_and_tidy_to_strings(citation):
-                g.add(
-                    (iri, SDO.citation, Literal(_citation.strip(), datatype=XSD.anyURI))
-                )
+        for _citation in split_citations(citation):
+            g.add((iri, SDO.citation, citation_literal(_citation)))
 
         if is_defined_by is not None:
             g.add((iri, RDFS.isDefinedBy, URIRef(is_defined_by.strip())))
@@ -781,9 +776,9 @@ def rdf_to_excel(
             ws[f"F{r}"] = hn
             ws[f"F{r}"].font = Font(size=14)
 
-        cit = g.value(subject=c, predicate=SDO.citation)
-        if cit is not None:
-            ws[f"G{r}"] = hn
+        citations = join_citations(g.objects(subject=c, predicate=SDO.citation))
+        if citations is not None:
+            ws[f"G{r}"] = citations
             ws[f"G{r}"].font = Font(size=14)
 
         is_defined_by = g.value(subject=c, predicate=RDFS.isDefinedBy)

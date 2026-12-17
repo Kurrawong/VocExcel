@@ -3,7 +3,7 @@ import logging
 import re
 from pathlib import Path
 from tempfile import SpooledTemporaryFile
-from typing import Dict, Tuple, Union
+from typing import Dict, Iterable, Tuple, Union
 from typing import Literal as TypeLiteral
 
 import pyshacl
@@ -151,6 +151,29 @@ def split_and_tidy_to_strings(s: str):
         return []
     else:
         return [x.strip() for x in re.split(r"[,\n]\s?", s.strip()) if x != ""]
+
+
+def split_citations(s: object | None) -> list[str]:
+    """Splits a Citation cell into individual citations.
+
+    Each line holds one citation; blank lines between citations are ignored.
+    Commas are kept, since bibliographic references routinely contain them."""
+    if s is None:
+        return []
+    return [c.strip() for c in re.split(r"\r\n|\r|\n", str(s)) if c.strip() != ""]
+
+
+def join_citations(citations: Iterable[Node]) -> str | None:
+    """Joins citations into a Citation cell, one per line: the inverse of split_citations."""
+    lines = sorted(str(c) for c in citations)
+    return "\n".join(lines) if lines else None
+
+
+def citation_literal(citation: str) -> Literal:
+    """A standalone URL becomes an xsd:anyURI literal; anything else a plain string."""
+    if re.fullmatch(r"https?://\S+", citation):
+        return Literal(citation, datatype=XSD.anyURI)
+    return Literal(citation)
 
 
 def split_and_tidy_to_iris(s: str, prefixes, cs_iri=None):
