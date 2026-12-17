@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from openpyxl import load_workbook as openpyxl_load_workbook
-from rdflib import Literal, URIRef
+from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import RDF, SDO, SKOS, XSD
 
 from vocexcel.convert import excel_to_rdf, rdf_to_excel
@@ -142,6 +142,27 @@ def test_rdf_to_excel_round_trips_citations(tmp_path):
 
     g = excel_to_rdf(load_workbook(xl_file), output_format="graph")
     assert set(g.objects(URIRef(concept), SDO.citation)) == {
+        Literal(OKRUSCH),
+        Literal(url, datatype=XSD.anyURI),
+    }
+
+
+def test_rdf_to_excel_round_trips_concept_scheme_citations(tmp_path):
+    url = "https://example.com/paper"
+    g = Graph().parse(TESTS_DATA_DIR_PATH / "085_rdf.ttl")
+    scheme = next(g.subjects(RDF.type, SKOS.ConceptScheme))
+    g.add((scheme, SDO.citation, Literal(OKRUSCH)))
+    g.add((scheme, SDO.citation, Literal(url, datatype=XSD.anyURI)))
+    rdf_file = tmp_path / "scheme-citations.ttl"
+    g.serialize(destination=rdf_file, format="turtle")
+    xl_file = tmp_path / "scheme-citations.xlsx"
+    rdf_to_excel(rdf_file, output_file=xl_file)
+
+    ws = openpyxl_load_workbook(xl_file)["Concept Scheme"]
+    assert ws["B13"].value == f"{OKRUSCH}\n{url}"  # one citation per line
+
+    g2 = excel_to_rdf(load_workbook(xl_file), output_format="graph")
+    assert set(g2.objects(scheme, SDO.citation)) == {
         Literal(OKRUSCH),
         Literal(url, datatype=XSD.anyURI),
     }

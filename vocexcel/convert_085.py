@@ -578,7 +578,7 @@ def rdf_to_excel(
         subject=cs_iri, predicate=OWL.versionInfo
     )
     ws["B12"] = g.value(subject=cs_iri, predicate=SKOS.historyNote)
-    ws["B13"] = g.value(subject=cs_iri, predicate=SDO.citation)
+    ws["B13"] = join_citations(g.objects(subject=cs_iri, predicate=SDO.citation))
     for o in g.objects(subject=cs_iri, predicate=PROV.qualifiedDerivation):
         for p, o2 in g.predicate_objects(subject=o):
             if p == PROV.entity:
